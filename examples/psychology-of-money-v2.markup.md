@@ -54,7 +54,7 @@
 </chapter>
 
 <chapter title="第二关：安全边际">
-  <scene location="office" shot="wide" focus="wall" transition="glitch">
+  <scene location="office" shot="wide" focus="wall" transition="slide">
     <actor character="fish" position="left" facing="right"/>
     <actor character="wall" position="right" facing="left"/>
     <crowd span="full" size="large" tone="red"><mood>panic</mood></crowd>
@@ -75,7 +75,7 @@
     <p><ui component="chapter-bar"/><act who="fish" do="give" prop="coin" to="wall"/><act who="wall" do="emote" emote="idea"/>最后，这本书给出了对财富 <b>最温柔</b> 的定义。</p>
     <p><act who="fish" do="walk-to" to="center"/><act who="wall" do="pose" pose="wave"/>钱最大的价值不是买豪车，而是 <b>买回你的时间</b>。
       <ui id="q1" component="dialog" title="金钱心理学" text="财富的最高形式，是每天醒来都能说：今天我想做什么，就做什么。" anchor="bottom"/></p>
-    <p><act who="fish" do="pose" pose="cheer"/><act who="wall" do="pose" pose="cheer"/><act who="fish" do="say">自由万岁！</act>攒下每一枚筹码，都在为 <b>自由</b> 投票。<end of="q1"/>
+    <p><act who="fish" do="pose" pose="cheer"/><act who="wall" do="pose" pose="cheer"/><act who="fish" do="say">自由万岁！</act>攒下每一枚筹码，都在为 <b>自由</b> 投票。
       <fx><effect name="财富认知升级" bounds="0 17 480 215">
         <layer type="flash" alpha="0.5"/>
         <layer type="sparks" count="40" x="240" y="70"/>
