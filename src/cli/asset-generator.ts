@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { deflateSync } from "node:zlib";
 import type { CyberDirectorPlan } from "@foundation/contracts";
@@ -482,8 +482,47 @@ async function generateApiImage(prompt: string, isProp: boolean, modelOverride?:
 }
 
 /**
+ * 道具后续状态图：以基础状态图为参考调用 /images/edits 重绘，确保多状态是同一个物件。
+ */
+async function editApiPropStateImage(baseImagePath: string, statePrompt: string, modelOverride?: string): Promise<Buffer> {
+  const apiKey = process.env.IMAGE_API_KEY || process.env.OPENAI_API_KEY || "";
+  if (!apiKey) throw new Error("未设置环境变量 IMAGE_API_KEY 或 OPENAI_API_KEY。");
+  const baseUrl = (process.env.IMAGE_BASE_URL || process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+  const model = modelOverride || process.env.IMAGE_MODEL || "gpt-image-1";
+
+  const form = new FormData();
+  form.append("model", model);
+  form.append(
+    "prompt",
+    `Keep the exact same pixel art game item, silhouette, angle and scale as the reference image, only apply this state change: ${statePrompt}. Transparent PNG background, no text.`,
+  );
+  form.append("size", "1024x1024");
+  form.append("background", "transparent");
+  const blob = new Blob([readFileSync(baseImagePath)], { type: "image/png" });
+  form.append("image", blob, path.basename(baseImagePath));
+
+  const res = await fetch(`${baseUrl}/images/edits`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+  });
+  if (!res.ok) {
+    throw new Error(`参考图重绘接口错误 (${res.status})：${(await res.text()).slice(0, 300)}`);
+  }
+  const json = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
+  const first = json.data?.[0];
+  if (first?.b64_json) return Buffer.from(first.b64_json, "base64");
+  if (first?.url) {
+    const imgRes = await fetch(first.url);
+    return Buffer.from(await imgRes.arrayBuffer());
+  }
+  throw new Error("参考图重绘接口未返回有效图片数据。");
+}
+
+/**
  * 为导演方案中的所有地点与道具（含状态图）批量生成 PNG 素材。
  * 默认 mode="code" 使用纯代码生成；mode="auto" 检测到 API Key 时调模型，否则代码生成；mode="api" 强制调模型。
+ * API 模式下，道具的后续状态会以基础状态图为参考调用 /images/edits 重绘，保证同一物件外观一致。
  */
 export async function generateAssetsForPlan(
   plan: CyberDirectorPlan,
@@ -531,42 +570,59 @@ export async function generateAssetsForPlan(
     generated.push(path.basename(file));
   }
 
-  // 2. 生成道具及状态图
+  // 2. 生成道具及状态图（先出基础图，后续状态在 API 模式下基于基础图做图生图）
   for (const prop of plan.props) {
-    const items: Array<{ key: string; name: string; prompt: string }> = [
-      { key: prop.id, name: prop.name, prompt: prop.prompt },
-      ...(prop.states ?? []).map((st) => ({
-        key: `${prop.id}-${st.id}`,
-        name: `${prop.name}-${st.name}`,
-        prompt: `${prop.prompt}, ${st.prompt}`,
-      })),
-    ];
-
-    for (const item of items) {
-      const file = path.join(options.outDir, `prop-${item.key}.png`);
-      if (existsSync(file) && !options.force) {
-        skipped.push(path.basename(file));
-        continue;
-      }
+    const baseFile = path.join(options.outDir, `prop-${prop.id}.png`);
+    if (existsSync(baseFile) && !options.force) {
+      skipped.push(path.basename(baseFile));
+    } else {
       let bytes: Buffer;
       if (wantApi) {
         try {
-          console.log(`[api] 生成道具 ${item.key}...`);
-          bytes = await generateApiImage(item.prompt, true, options.model);
+          console.log(`[api] 生成道具基础图 ${prop.id}...`);
+          bytes = await generateApiImage(prop.prompt, true, options.model);
           usedApiCount++;
         } catch (err) {
           if (mode === "api") throw err;
-          console.warn(`[warn] 道具 ${item.key} API 生图失败，降级为代码生成：${err instanceof Error ? err.message : err}`);
-          bytes = generateCodePropPng(item.key, item.name, item.prompt);
+          console.warn(`[warn] 道具 ${prop.id} API 生图失败，降级为代码生成：${err instanceof Error ? err.message : err}`);
+          bytes = generateCodePropPng(prop.id, prop.name, prop.prompt);
           usedCodeCount++;
         }
       } else {
-        console.log(`[code] 程序化生成道具 ${item.key}...`);
-        bytes = generateCodePropPng(item.key, item.name, item.prompt);
+        console.log(`[code] 程序化生成道具 ${prop.id}...`);
+        bytes = generateCodePropPng(prop.id, prop.name, prop.prompt);
         usedCodeCount++;
       }
-      writeFileSync(file, bytes);
-      generated.push(path.basename(file));
+      writeFileSync(baseFile, bytes);
+      generated.push(path.basename(baseFile));
+    }
+
+    for (const st of prop.states ?? []) {
+      const stateKey = `${prop.id}-${st.id}`;
+      const stateFile = path.join(options.outDir, `prop-${stateKey}.png`);
+      if (existsSync(stateFile) && !options.force) {
+        skipped.push(path.basename(stateFile));
+        continue;
+      }
+      let bytes: Buffer;
+      if (wantApi && existsSync(baseFile)) {
+        try {
+          console.log(`[api-edit] 基于参考图重绘道具状态 ${stateKey}...`);
+          bytes = await editApiPropStateImage(baseFile, st.prompt, options.model);
+          usedApiCount++;
+        } catch (err) {
+          if (mode === "api") throw err;
+          console.warn(`[warn] 道具状态 ${stateKey} 参考图重绘失败，降级为代码生成：${err instanceof Error ? err.message : err}`);
+          bytes = generateCodePropPng(stateKey, `${prop.name}-${st.name}`, `${prop.prompt}, ${st.prompt}`);
+          usedCodeCount++;
+        }
+      } else {
+        console.log(`[code] 程序化生成道具状态 ${stateKey}...`);
+        bytes = generateCodePropPng(stateKey, `${prop.name}-${st.name}`, `${prop.prompt}, ${st.prompt}`);
+        usedCodeCount++;
+      }
+      writeFileSync(stateFile, bytes);
+      generated.push(path.basename(stateFile));
     }
   }
 

@@ -133,11 +133,23 @@ export function loadPixelLibrary(libraryDir?: string): LoadedPixelLibrary {
     }
   }
 
-  // 4. 光效库（覆盖同名内置）
-  for (const { id, raw } of readSubfoldersJson(path.join(rootDir, "atmospheres"), "atmosphere.json")) {
+  // 4. 光效库（覆盖同名内置，并把 textures/ 下的本地贴图内联为 layer.src data URL）
+  for (const { id, folder, raw } of readSubfoldersJson(path.join(rootDir, "atmospheres"), "atmosphere.json")) {
     try {
       const a = readPixelAtmosphere(raw);
-      atmoMap.set(a.id, a);
+      const hydratedLayers = a.layers.map((layer) => {
+        if (layer.kind !== "texture" || !layer.image || layer.src) return layer;
+        const texPath = path.join(folder, "textures", layer.image);
+        if (!existsSync(texPath)) {
+          issues.push(`光效 ${id} 缺少贴图 textures/${layer.image}`);
+          return layer;
+        }
+        const ext = path.extname(layer.image).toLowerCase();
+        const mime = ext === ".webp" ? "image/webp" : ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/png";
+        const dataUrl = `data:${mime};base64,${readFileSync(texPath).toString("base64")}`;
+        return { ...layer, src: dataUrl };
+      });
+      atmoMap.set(a.id, { ...a, layers: hydratedLayers });
     } catch (err) {
       issues.push(`光效 ${id} 读取失败：${err instanceof Error ? err.message : String(err)}`);
     }

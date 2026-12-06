@@ -171,9 +171,10 @@ export function compileMarkupToBundle(source: string, options: CompileOptions = 
 
   let episode = compiled.episode;
 
-  // 注入本地/内置音效库、光效库、自定义界面库（与原桌面端导出行为保持一致）
+  // 注入本地/内置音效库、特效库、光效库、自定义界面库（与原桌面端导出行为保持一致）
   const patches: Record<string, unknown> = {
     sounds: library.sounds,
+    effects: library.effects,
   };
   if (options.uiKitId) {
     const kit = library.uiKits.find((k) => k.id === options.uiKitId);

@@ -78,7 +78,7 @@ function printHelp(): void {
 用法：
   pixel-explainer guide [--library <dir>]                输出完整分镜标记语法与可用资源库清单
   pixel-explainer validate <file> [--library <dir>]      校验分镜标记 (.markup/.md) 或规格 (.json)
-  pixel-explainer library init|list [--library <dir>]    初始化或查看本地资源库（角色/特效/音效/光效/界面）
+  pixel-explainer library init|list|validate [--library <dir>]  初始化、查看或严格校验本地资源库（含特效 script 语法预检）
   pixel-explainer sprite-sheet --ref <img> --look "..."  基于参考图批量生成像素角色动作图集
   pixel-explainer generate-assets <markup> -o <dir>      生成场景背景与透明道具 PNG（默认纯代码生成）
   pixel-explainer generate-voices <markup> -o <dir>      批量生成逐句配音（腾讯云/阿里云/开源 Edge TTS/本地 TTS）
@@ -123,6 +123,29 @@ function cmdLibrary(action: string, flags: Record<string, string | boolean>): vo
     return;
   }
   const lib = loadPixelLibrary(dir);
+  if (action === "validate") {
+    const errors = [...lib.issues];
+    for (const eff of lib.effects) {
+      if (eff.script) {
+        try {
+          // 语法预检：与渲染端签名 (ctx, fx) 一致
+          new Function("ctx", "fx", eff.script);
+        } catch (err) {
+          errors.push(`特效 ${eff.id} 的 script 存在语法错误：${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    }
+    if (errors.length > 0) {
+      console.error(`资源库校验失败（共 ${errors.length} 处问题）：`);
+      for (const e of errors) console.error(`  - ${e}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log(
+      `资源库校验通过：${lib.rootDir || "(仅内置资源)"} — 角色 ${lib.characters.size}、特效 ${lib.effects.length}、音效 ${lib.sounds.length}、光效 ${lib.atmospheres.length}、界面库 ${lib.uiKits.length}`,
+    );
+    return;
+  }
   console.log(`资源库目录：${lib.rootDir || "(未创建，仅显示内置资源)"}`);
   console.log(`- 角色库 (${lib.characters.size})：${[...lib.characters.values()].map((c) => `${c.id}(${c.name})`).join("、") || "无"}`);
   console.log(`- 特效库 (${lib.effects.length})：${lib.effects.map((e) => `${e.id}(${e.name})`).join("、") || "无"}`);

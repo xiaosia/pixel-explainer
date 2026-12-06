@@ -38,10 +38,24 @@ node dist/cli.mjs guide [--library ./pixel-library]
 ```
 
 ### 第 2 步：按总导演专家规范编写分镜标记（`.markup.md`）并校验
-编写分镜前务必先读 [总导演专家](references/experts/director.md)（如需自绘高潮特效同时读 [特效设计专家](references/experts/effect-designer.md)）和 [分层画面规范](references/director-rules.md)。在 `<setup>` 中声明至少 2 个角色（支持骨架角色属性或引用 `<character library="编号">`）、3+ 个场景地点 `<location>`（含陈设 `<decor>`）和核心母题道具 `<prop>`（含多状态 `<state>`），写完后务必先校验：
+编写分镜前务必先读 [总导演专家](references/experts/director.md) 和 [分层画面规范](references/director-rules.md)（严格采用“背景 + 陈设 + 有状态/承载道具 + 角色走位互动 + 游戏 UI 组件 + 场景隐喻”的分层舞台结构，优先用 `<prop kind="carrier">` 槽位、内置动态组件 `versus` 格斗血条 / `scale` 天平 / `<metaphor>` 石台·轨道·金币山·仓鼠轮，避免正片用 `glitch` 花屏）。在 `<setup>` 中声明至少 2 个角色、3+ 个场景地点 `<location>`（含陈设 `<decor>`）和核心母题道具 `<prop>`（含多状态 `<state>`），写完后务必先校验：
 
 ```bash
 node dist/cli.mjs validate my-video.markup.md [--library ./pixel-library]
+```
+
+### 第 2.5 步（按需）：现场动态生成专属特效 / 光效 / UI 皮肤并校验闭环
+当本期视频有**高潮时刻或特殊动态隐喻**（如自定义格斗血条、动态拔河、K 线劈屏、粒子轨迹、专属氛围光效、新游戏界面皮肤）超出现有内置预设时：
+1. 读取对应专家规范：[特效设计专家](references/experts/effect-designer.md) / [光效设计专家](references/experts/atmosphere-designer.md) / [界面皮肤设计专家](references/experts/ui-kit-designer.md)；
+2. 直接生成标准资源文件写入 `pixel-library/`：
+   - 动态特效（支持 `layers` 图层 + `script` 逐帧 Canvas2D 脚本）：`pixel-library/effects/<id>/effect.json`
+   - 定制光效（支持 15 种图层及 `textures/` 贴图）：`pixel-library/atmospheres/<id>/atmosphere.json`
+   - 定制游戏 UI 皮肤：`pixel-library/ui-kits/<id>/kit.json`
+3. 在 `.markup.md` 中通过 `<fx use="<id>"/>`、卡片 `use="<id>"`、`<location ambience="<id>">` 或 `--ui-kit <id>` 引用；
+4. **必须运行资源库严格校验**（含 `effect.json` 的 `script` 语法预检），有错即修直至 0 报错：
+
+```bash
+node dist/cli.mjs library validate [--library ./pixel-library]
 ```
 
 ### 第 3 步：生成场景背景与透明道具（默认纯代码生成）
