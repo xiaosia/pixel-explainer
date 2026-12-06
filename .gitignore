@@ -1,0 +1,12 @@
+node_modules/
+dist/
+output/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# 仅开源内置的 deepseek（大肥鱼）原生 18 动作角色，忽略本地其他角色目录
+pixel-library/characters/*
+!pixel-library/characters/deepseek/

@@ -1,0 +1,34 @@
+{
+  "name": "pixel-explainer-cli",
+  "version": "1.0.0",
+  "description": "Standalone 16-bit Pixel Explainer video rendering CLI & AI Agent Skill",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "pixel-art",
+    "video-generator",
+    "explainer-video",
+    "ai-agent",
+    "skill",
+    "vibecoding",
+    "ffmpeg",
+    "tts"
+  ],
+  "bin": {
+    "pixel-explainer": "./dist/cli.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "cli": "node dist/cli.mjs",
+    "sample": "node dist/cli.mjs sample -o output/sample.mp4"
+  },
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.3"
+  }
+}
