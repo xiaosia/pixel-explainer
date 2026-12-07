@@ -17,7 +17,7 @@
 - **自带原生 18 动作角色示例**：内置 `deepseek`（大肥鱼，蓝鲸女仆 18 标准讲解动作 × 8 帧 = 144 帧透明图集），同时支持任意代码骨架角色与自定义图集扩展。
 - **代码 / AI 双模式素材生成**：`generate-assets` 默认 `--mode code` 纯代码生成 16-bit 像素场景与透明道具 PNG（离线、零费用）；配置 `IMAGE_API_KEY` / `OPENAI_API_KEY` 后可切 `--mode auto` 或 `--mode api` 调用生图模型。
 - **多引擎自动配音**：`generate-voices` 内置支持 **Edge TTS（开源免 Key）**、**腾讯云 TTS（零 SDK 依赖 TC3 签名）**、**阿里云百炼 DashScope TTS**、以及 **OpenAI 兼容本地开源 TTS**（Qwen-TTS / Fish-Speech / CosyVoice / Kokoro / GPT-SoVITS）。
-- **原生 AI Agent Skill**：内置 [SKILL.md](./SKILL.md) 与 **4 位完整提示词专家**（[总导演](./references/experts/director.md)、[特效设计师](./references/experts/effect-designer.md)、[光效设计师](./references/experts/atmosphere-designer.md)、[UI 皮肤设计师](./references/experts/ui-kit-designer.md)），可直接放入 Antigravity / Claude Code / Codex 的 Skills 目录让 AI 自动写脚本并出片。
+- **原生 AI Agent Skill**：内置 [SKILL.md](./SKILL.md) 与 **5 位完整提示词专家**（[总导演](./references/experts/director.md)、[角色设计师](./references/experts/character-designer.md)、[特效设计师](./references/experts/effect-designer.md)、[光效设计师](./references/experts/atmosphere-designer.md)、[UI 皮肤设计师](./references/experts/ui-kit-designer.md)），可直接放入 Antigravity / Claude Code / Codex 的 Skills 目录让 AI 自动创建自定义代码/图片帧动画角色、写脚本并出片。
 
 ---
 

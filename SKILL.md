@@ -20,10 +20,11 @@ pnpm install
 pnpm run build
 ```
 
-## 内置 4 位像素讲解提示词专家（原项目完整抽离）
+## 内置 5 位像素讲解提示词专家（原项目完整抽离）
 
 执行创作前，按当前任务读取对应专家提示词，直接以专家标准产出方案：
 - **总导演/编剧专家**：[references/experts/director.md](references/experts/director.md) — **写任何分镜标记前必读**（开场钩子、双人/多角色走位互动、道具上手、场景实物隐喻 `metaphor` + `slots`、人群 `<crowd>`、光效切换与节奏铁律）
+- **像素角色设计专家**：[references/experts/character-designer.md](references/experts/character-designer.md) — 创建自定义**代码角色（`pixel-character/v1`）**或**图片帧动画角色（`atlas.png` / `sprite-sheet`）**写入 `pixel-library/characters/` 时必读
 - **像素特效设计专家**：[references/experts/effect-designer.md](references/experts/effect-designer.md) — 设计 `<fx><effect>...</effect></fx>` 全屏高潮特效或自定义 `pixel-library/effects/` 时必读
 - **光效设计专家**：[references/experts/atmosphere-designer.md](references/experts/atmosphere-designer.md) — 定制 `pixel-library/atmospheres/` 新场景氛围光效时必读
 - **界面皮肤设计专家**：[references/experts/ui-kit-designer.md](references/experts/ui-kit-designer.md) — 定制 `pixel-library/ui-kits/` 新游戏界面风格时必读
@@ -44,14 +45,15 @@ node dist/cli.mjs guide [--library ./pixel-library]
 node dist/cli.mjs validate my-video.markup.md [--library ./pixel-library]
 ```
 
-### 第 2.5 步（按需）：现场动态生成专属特效 / 光效 / UI 皮肤并校验闭环
-当本期视频有**高潮时刻或特殊动态隐喻**（如自定义格斗血条、动态拔河、K 线劈屏、粒子轨迹、专属氛围光效、新游戏界面皮肤）超出现有内置预设时：
-1. 读取对应专家规范：[特效设计专家](references/experts/effect-designer.md) / [光效设计专家](references/experts/atmosphere-designer.md) / [界面皮肤设计专家](references/experts/ui-kit-designer.md)；
+### 第 2.5 步（按需）：现场动态生成专属角色 / 特效 / 光效 / UI 皮肤并校验闭环
+当本期视频需要**自定义专属角色**或**高潮时刻 / 特殊动态隐喻**（如自定义代码角色、图片帧动画角色、格斗血条、动态拔河、K 线劈屏、粒子轨迹、专属氛围光效、新游戏界面皮肤）超出现有内置预设时：
+1. 读取对应专家规范：[角色设计专家](references/experts/character-designer.md) / [特效设计专家](references/experts/effect-designer.md) / [光效设计专家](references/experts/atmosphere-designer.md) / [界面皮肤设计专家](references/experts/ui-kit-designer.md)；
 2. 直接生成标准资源文件写入 `pixel-library/`：
+   - 自定义角色（支持 `pixel-character/v1` 代码字符画角色，或 `sprite` 图片帧动画图集 `atlas.png`）：`pixel-library/characters/<id>/character.json`
    - 动态特效（支持 `layers` 图层 + `script` 逐帧 Canvas2D 脚本）：`pixel-library/effects/<id>/effect.json`
    - 定制光效（支持 15 种图层及 `textures/` 贴图）：`pixel-library/atmospheres/<id>/atmosphere.json`
    - 定制游戏 UI 皮肤：`pixel-library/ui-kits/<id>/kit.json`
-3. 在 `.markup.md` 中通过 `<fx use="<id>"/>`、卡片 `use="<id>"`、`<location ambience="<id>">` 或 `--ui-kit <id>` 引用；
+3. 在 `.markup.md` 中通过 `<character id="..." library="<id>"/>`、`<fx use="<id>"/>`、卡片 `use="<id>"`、`<location ambience="<id>">` 或 `--ui-kit <id>` 引用；
 4. **必须运行资源库严格校验**（含 `effect.json` 的 `script` 语法预检），有错即修直至 0 报错：
 
 ```bash
